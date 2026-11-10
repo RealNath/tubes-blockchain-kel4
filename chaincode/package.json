@@ -2,7 +2,7 @@
   "name": "chaincode",
   "version": "1.0.0",
   "description": "",
-  "main": "index.js",
+  "main": "dist/index.js",
   "scripts": {
     "build": "tsc",
     "start": "fabric-chaincode-node start",
