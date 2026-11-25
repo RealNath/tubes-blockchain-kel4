@@ -1,25 +1,31 @@
 {
-  "name": "chaincode",
+  "name": "smart-contract",
   "version": "1.0.0",
-  "description": "",
+  "description": "Hyperledger Fabric TypeScript Chaincode for Carbon Credit Trading & Lifecycle Control",
   "main": "dist/index.js",
   "scripts": {
     "build": "tsc",
     "start": "fabric-chaincode-node start",
     "package": "npm run build && npm shrinkwrap",
-    "test": "echo \"Error: no test specified\" && exit 1",
+    "test": "tsx --test test/**/*.test.ts",
     "typecheck": "tsc --noEmit"
   },
-  "keywords": [],
-  "author": "",
-  "license": "ISC",
+  "keywords": [
+    "hyperledger-fabric",
+    "chaincode",
+    "carbon-credit",
+    "esg",
+    "oracle"
+  ],
+  "license": "MIT",
   "type": "commonjs",
   "dependencies": {
     "fabric-contract-api": "^2.5.8",
     "fabric-shim": "^2.5.8"
   },
   "devDependencies": {
-    "@types/node": "^26.6.6",
-    "typescript": "~6.0.3"
+    "@types/node": "^22.15.0",
+    "tsx": "^4.19.4",
+    "typescript": "^5.8.2"
   }
 }
