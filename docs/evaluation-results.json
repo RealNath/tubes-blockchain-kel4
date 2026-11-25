@@ -1,0 +1,157 @@
+{
+  "generatedAt": "2026-11-25T15:04:57.597Z",
+  "completedAt": "2026-11-25T15:04:58.660Z",
+  "environment": {
+    "nodeVersion": "v22.15.0",
+    "platform": "win32 10.0.22631 (x64)",
+    "cpuModel": "13th Gen Intel(R) Core(TM) i7-13700H",
+    "cpuCores": 20,
+    "totalMemoryGb": 15.73,
+    "syntheticDatasetSize": 100
+  },
+  "supplyIntegrityCheck": {
+    "expectedTotalValidCertificates": 100,
+    "expectedActiveTokensAfter10Retirements": 90,
+    "proposedContract": {
+      "totalTokens": 100,
+      "offsetCredit": {
+        "activeTokens": 60,
+        "retiredTokens": 10,
+        "activeQuantity": 8150,
+        "retiredQuantity": 1475
+      },
+      "etsAllowance": {
+        "activeTokens": 30,
+        "retiredTokens": 0,
+        "activeQuantity": 12750,
+        "retiredQuantity": 0
+      }
+    },
+    "baselineContract": {
+      "totalTokensMintedIncludingDuplicates": 120,
+      "doubleRetiredClaimsRecorded": 10
+    }
+  },
+  "scenarios": [
+    {
+      "scenarioId": "S1",
+      "name": "Issuance Sah Tervalidasi Oracle (Valid Issuance)",
+      "repetitions": 10,
+      "proposedExpected": "Token diterbitkan (state=ISSUED) setelah verifikasi Registry",
+      "proposedPassCount": 10,
+      "baselineOutcome": "Terbit tanpa verifikasi Registry / pemisahan ETS-Offset",
+      "baselinePreventedCount": 10,
+      "meanLatencyMs": 3.329,
+      "minLatencyMs": 1.16,
+      "maxLatencyMs": 18.103,
+      "stdDevLatencyMs": 4.939,
+      "sampleEvidenceTxId": "tx-000002",
+      "sampleEvidenceDetail": "TOKEN-SRN-VCM-2026-0001 minted in ISSUED state"
+    },
+    {
+      "scenarioId": "S2",
+      "name": "Pendaftaran Ulang registryID Duplikat (Double Minting)",
+      "repetitions": 10,
+      "proposedExpected": "Ditolak mutlak (DUPLICATE_REGISTRY_ID)",
+      "proposedPassCount": 10,
+      "baselineOutcome": "Gagal mencegah (10/10 duplikat berhasil dicetak)",
+      "baselinePreventedCount": 0,
+      "meanLatencyMs": 0.018,
+      "minLatencyMs": 0.01,
+      "maxLatencyMs": 0.066,
+      "stdDevLatencyMs": 0.016,
+      "sampleEvidenceTxId": "tx-000271",
+      "sampleEvidenceDetail": "DUPLICATE_REGISTRY_ID: Certificate 'SRN-VCM-2026-0001' has already been minted as token 'TOKEN-SRN-VCM-2026-0001'"
+    },
+    {
+      "scenarioId": "S3",
+      "name": "Transfer oleh Bukan Pemilik (Unauthorized Transfer)",
+      "repetitions": 10,
+      "proposedExpected": "Ditolak mutlak (UNAUTHORIZED_OWNER)",
+      "proposedPassCount": 10,
+      "baselineOutcome": "Ditolak (ownership dasar tersedia: 10/10 ditolak)",
+      "baselinePreventedCount": 10,
+      "meanLatencyMs": 0.029,
+      "minLatencyMs": 0.009,
+      "maxLatencyMs": 0.135,
+      "stdDevLatencyMs": 0.039,
+      "sampleEvidenceTxId": "tx-000291",
+      "sampleEvidenceDetail": "UNAUTHORIZED_OWNER: Caller 'Org2MSP:BuyerB@org2.example.com' is not the owner of 'TOKEN-SRN-VCM-2026-0011' (current owner: 'Org2MSP:User1@org2.example.com')"
+    },
+    {
+      "scenarioId": "S4",
+      "name": "Penebusan Emisi Berulang (Double Retirement)",
+      "repetitions": 10,
+      "proposedExpected": "Ditolak mutlak (CREDIT_ALREADY_RETIRED)",
+      "proposedPassCount": 10,
+      "baselineOutcome": "Gagal mencegah (10/10 diklaim ulang, retireCount=2)",
+      "baselinePreventedCount": 0,
+      "meanLatencyMs": 0.014,
+      "minLatencyMs": 0.01,
+      "maxLatencyMs": 0.028,
+      "stdDevLatencyMs": 0.006,
+      "sampleEvidenceTxId": "tx-000315",
+      "sampleEvidenceDetail": "CREDIT_ALREADY_RETIRED: Token 'TOKEN-SRN-VCM-2026-0021' (registryId 'SRN-VCM-2026-0021') was already retired at '2026-11-25T15:04:57.711Z'"
+    },
+    {
+      "scenarioId": "S5",
+      "name": "Transfer Setelah Retirement (Post-Retirement Transfer)",
+      "repetitions": 10,
+      "proposedExpected": "Ditolak mutlak (INVALID_LIFECYCLE_STATE)",
+      "proposedPassCount": 10,
+      "baselineOutcome": "Gagal mencegah (10/10 token retired berpindah tangan)",
+      "baselinePreventedCount": 0,
+      "meanLatencyMs": 0.015,
+      "minLatencyMs": 0.009,
+      "maxLatencyMs": 0.036,
+      "stdDevLatencyMs": 0.008,
+      "sampleEvidenceTxId": "tx-000317",
+      "sampleEvidenceDetail": "INVALID_LIFECYCLE_STATE: Token 'TOKEN-SRN-VCM-2026-0021' is RETIRED and cannot be transferred"
+    },
+    {
+      "scenarioId": "S6",
+      "name": "Dua Request Bersamaan / Race Condition (MVCC)",
+      "repetitions": 10,
+      "proposedExpected": "1 Berhasil (VALID), 1 Ditolak (MVCC_READ_CONFLICT)",
+      "proposedPassCount": 10,
+      "baselineOutcome": "Gagal mencegah bila tokenId berbeda (2/2 lolos terbit)",
+      "baselinePreventedCount": 0,
+      "meanLatencyMs": 0.077,
+      "minLatencyMs": 0.036,
+      "maxLatencyMs": 0.342,
+      "stdDevLatencyMs": 0.089,
+      "sampleEvidenceTxId": "tx-000391 / tx-000392",
+      "sampleEvidenceDetail": "1 VALID, 1 MVCC_READ_CONFLICT (MVCC_READ_CONFLICT on key 'REGISTRY_LOCK_SRN-ETS-2026-0091')"
+    },
+    {
+      "scenarioId": "S7",
+      "name": "Serangan Replay Respons Oracle (Oracle Replay Attack)",
+      "repetitions": 10,
+      "proposedExpected": "Ditolak mutlak (ORACLE_REPLAY_DETECTED)",
+      "proposedPassCount": 10,
+      "baselineOutcome": "N/A (Tanpa integrasi Oracle)",
+      "baselinePreventedCount": 0,
+      "meanLatencyMs": 0.027,
+      "minLatencyMs": 0.012,
+      "maxLatencyMs": 0.087,
+      "stdDevLatencyMs": 0.024,
+      "sampleEvidenceTxId": "tx-000441",
+      "sampleEvidenceDetail": "ORACLE_REPLAY_DETECTED: Request 'eval-req-1' has already been processed with status 'CONSUMED'"
+    },
+    {
+      "scenarioId": "S8",
+      "name": "Kegagalan Layanan Registry Eksternal (Retry 3x + Fail-Closed)",
+      "repetitions": 10,
+      "proposedExpected": "Retry 3x lalu tolak penerbitan (0 token palsu)",
+      "proposedPassCount": 10,
+      "baselineOutcome": "Tetap mencetak token tanpa memvalidasi Registry",
+      "baselinePreventedCount": 0,
+      "meanLatencyMs": 93.537,
+      "minLatencyMs": 91.815,
+      "maxLatencyMs": 102.112,
+      "stdDevLatencyMs": 2.891,
+      "sampleEvidenceTxId": "oracle-fail-closed",
+      "sampleEvidenceDetail": "FAIL_CLOSED_REGISTRY_UNREACHABLE: Exhausted 3 attempts (ERR_BAD_RESPONSE: Request failed with status code 503)"
+    }
+  ]
+}
