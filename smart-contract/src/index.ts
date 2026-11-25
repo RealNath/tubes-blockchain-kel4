@@ -1,3 +1,6 @@
 import { CarbonCreditContract } from './carbonCreditContract';
 
-export const contracts = [CarbonCreditContract];
+export { CarbonCreditContract } from './carbonCreditContract';
+export * from './models';
+
+export const contracts: unknown[] = [CarbonCreditContract];
