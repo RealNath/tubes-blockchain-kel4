@@ -1,0 +1,37 @@
+% ============================================================================
+%  OPSIONAL — Listing 1 (spesifikasi JSON Registry + argumen atestasi Oracle).
+%  Tidak dipakai di section3-methodology.tex agar hemat ~0,3 halaman.
+%  Jika anggaran halaman memungkinkan, letakkan blok figure di bawah ini
+%  pada Bagian III.C (setelah paragraf yang menyebut "Listing 1") dan
+%  tambahkan kata "Listing~1" di paragraf tersebut.
+%  Float ini sengaja tanpa \caption agar tidak menaikkan nomor Gambar 3.
+% ============================================================================
+\begin{figure}[t]
+  \centering
+  \begin{minipage}{0.94\columnwidth}
+    \footnotesize
+    \textbf{Listing 1.} Struktur respons Registry dan argumen atestasi Oracle.\par
+    \vspace{2pt}
+    \hrule
+    \vspace{2pt}
+\begin{verbatim}
+GET /api/v1/registry/certificates/
+    SRN-VCM-2026-0001 -> 200 OK
+{ "registryId": "SRN-VCM-2026-0001",
+  "projectName": "Restorasi Mangrove
+          Kalimantan Timur #0001",
+  "instrumentType": "OFFSET_CREDIT",
+  "quantity": 75, "vintageYear": 2026,
+  "registryStatus": "VERIFIED_ACTIVE",
+  "eligibleForTokenization": true,
+  "verifiedAt": "2026-10-15T08:00:00.000Z" }
+
+fulfillIssuance(requestId, registryId,
+  projectName, instrumentType,
+  verifiedQuantity, vintageYear,
+  attestationExpiryIso)
+\end{verbatim}
+    \vspace{2pt}
+    \hrule
+  \end{minipage}
+\end{figure}

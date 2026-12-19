@@ -1,0 +1,212 @@
+% ============================================================================
+%  BAGIAN III — METODOLOGI DAN PERANCANGAN SISTEM  (Orang 2)
+%  Porsi target: ~1,8 halaman (III.A 0,5; III.B 0,5; III.C 0,5; III.D 0,3).
+%  Paket LaTeX: graphicx, booktabs, tabularx, array (semuanya standar).
+%  Sitasi [3], [4], [5], [7] ditulis literal agar cocok dengan penomoran
+%  framework paper. Ganti menjadi \cite{...} bila tim memakai BibTeX;
+%  entri [7] tersedia di references-additions.bib.
+%  Float: Gambar 1 & 2 (figure*), Tabel II (table*). Listing 1 bersifat
+%  opsional dan dipisah ke listing1-optional.tex agar hemat ~0,3 halaman.
+% ============================================================================
+
+\section{Metodologi dan Perancangan Sistem}
+\label{sec:metodologi}
+
+Penelitian ini menggunakan pendekatan \textit{design science}: RQ1--RQ2
+diwujudkan sebagai arsitektur lima lapisan berbatas kepercayaan eksplisit,
+\textit{chaincode} ber-FSM, integrasi Oracle \textit{event-driven} yang
+\textit{fail-closed} dan anti-\textit{replay}, serta pemetaan kontrol terhadap
+OWASP Smart Contract Top 10.
+
+\subsection{Arsitektur Sistem dan \textit{Trust Boundary}}
+\label{subsec:arsitektur}
+
+Gambar~\ref{fig:arsitektur} memperlihatkan lima lapisan: (L1) \textit{dashboard}
+Vue~3 + TypeScript; (L2) REST API Express~5 dengan \textit{wallet manager}
+X.509 yang memetakan profil pengguna ke MSP dan menandatangani proposal;
+(L3) layanan Oracle Node.js yang mendengarkan \texttt{ValidationRequested},
+memvalidasi sertifikat, dan mengirim \textit{callback}; (L4) Hyperledger Fabric
+2.5 kanal \texttt{carbon} dengan Org1 (regulator + Oracle), Org2
+(\textit{developer} + \textit{buyer}), \textit{orderer} Raft, CouchDB, dan
+\textit{chaincode}; serta (L5) Registry karbon tersimulasi (REST/PostgreSQL, 100
+sertifikat sintetis). Fabric dipilih karena keanggotaan \textit{permissioned}
+MSP/PKI, finalitas tanpa \textit{fork/gas}, \textit{world state} CouchDB untuk
+\textit{query} pemilik/filter instrumen, serta deteksi MVCC pada
+\textit{endorse--order--validate} [4].
+
+Batas kepercayaan (TB1--TB4 pada Gambar~\ref{fig:arsitektur}) dinyatakan
+eksplisit. TB1: masukan klien tidak dipercaya; \textit{gateway} memetakan
+\texttt{x-wallet-id} ke sertifikat X.509 dan pada prototipe menjadi
+\textit{trusted custodian} kunci, sehingga produksi menuntut \textit{wallet}
+yang memegang kunci pengguna. TB2: hanya transaksi bertanda tangan,
+ter-\textit{endorse}, dan lolos validasi \textit{chaincode} yang mengubah
+\textit{state}; \textit{gateway} tidak menulis langsung, dan ledger hanya
+menerima field yang ditandatangani ulang Oracle (\texttt{registryId},
+\texttt{projectName}, \texttt{instrumentType}, \texttt{quantity},
+\texttt{vintageYear}, \texttt{requestId}), bukan salinan mentah respons
+Registry. TB3: respons Registry ditolak bila skema, status
+\texttt{VERIFIED\_ACTIVE}, jenis instrumen, atau kuantitas tidak cocok. TB4:
+pemisahan Org1/Org2 dijaga MSP dan kebijakan \textit{endorsement}; hanya
+Org1MSP/OracleMSP yang lolos \texttt{assertAuthorizedOracle} (atribut
+\texttt{role} \texttt{oracle}/\texttt{admin} bila ada) yang boleh beratestasi.
+
+Ledger menjamin integritas pasca-pencatatan dan non-repudiasi; kebenaran klaim
+karbon bergantung pada Registry dan kunci Oracle. Raft hanya
+\textit{crash-fault tolerant}, bukan \textit{Byzantine}; kompromi OracleMSP,
+Registry palsu, atau kustodi \textit{gateway} berada di luar batas
+\textit{chaincode} (Bagian~V).
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=\textwidth]{figures/gambar1-arsitektur.pdf}
+  \caption{Arsitektur lima lapisan CarbonLedger HLF dan batas kepercayaan
+  (TB1--TB4); panah adalah aliran data, bukan kepercayaan. Mode evaluasi
+  meneruskan \texttt{ValidationRequested} ke Oracle via HTTP, sedangkan pada
+  jaringan Fabric Oracle berlangganan \textit{event} \textit{chaincode}.}
+  \label{fig:arsitektur}
+\end{figure*}
+
+\subsection{Desain \textit{Chaincode} dan Siklus Hidup Aset}
+\label{subsec:chaincode}
+
+Tiga rekaman on-chain membentuk \textit{state}: \texttt{CarbonCredit} (kunci
+\texttt{CREDIT\_} + \texttt{tokenId}) menyimpan \texttt{registryId},
+\texttt{projectName}, \texttt{instrumentType},
+\texttt{quantity}, \texttt{vintageYear}, \texttt{issuerId}, \texttt{ownerId},
+\texttt{state}, \texttt{oracleRequestId}, dan \textit{timestamp}
+penerbitan/penebusan; \texttt{RegistryLock} (\texttt{REGISTRY\_LOCK\_} +
+\texttt{registryId}) memetakan satu sertifikat ke satu token
+(\texttt{PENDING}/\texttt{MINTED}); \texttt{IssuanceRequest} (\texttt{REQ\_} +
+\texttt{requestId}) menyimpan nonce, pemohon, kuantitas, status
+(\texttt{PENDING}/\texttt{CONSUMED}/\texttt{REJECTED}), dan \texttt{expiresAt}.
+
+Gambar~\ref{fig:fsm}(a) menunjukkan FSM yang memperluas tokenisasi sertifikat
+[3] dengan kunci keunikan lintas organisasi. Transisi hanya maju:
+\texttt{PENDING} $\rightarrow$ \texttt{ISSUED} setelah atestasi valid,
+\texttt{ISSUED} $\rightarrow$ \texttt{OWNED} setelah transfer, dan
+\texttt{ISSUED}/\texttt{OWNED} $\rightarrow$ \texttt{RETIRED} setelah penebusan
+oleh pemilik; \texttt{RETIRED} \textit{absorbing}, sedangkan \texttt{PENDING}
+$\rightarrow$ \texttt{REJECTED} dan \texttt{REJECTED} terminal. Setiap transisi
+adalah satu transaksi atomik sehingga validasi yang gagal tidak meninggalkan
+perubahan parsial.
+
+Kontrak mengekspos \texttt{requestIssuance}, \texttt{fulfillIssuance},
+\texttt{rejectIssuance}, \texttt{transferCredit}, \texttt{retireCredit}, fungsi
+baca (mis. \texttt{getCredit}, \texttt{getCreditByRegistryId},
+\texttt{getRequest}, \texttt{queryCreditsByOwner}, \texttt{getMarketSummary}),
+dan \textit{event} \texttt{ValidationRequested}, \texttt{CreditIssued},
+\texttt{IssuanceRejected}, \texttt{CreditTransferred},
+\texttt{CreditRetired}. Keunikan dijaga \texttt{REGISTRY\_LOCK} (anti-\textit{double
+minting}) dan \texttt{REQ\_} (anti-\textit{replay}); \texttt{instrumentType}
+wajib, \texttt{ETS\_ALLOWANCE} hanya untuk Org1MSP, dan ringkasan pasar
+terpisah. Waktu dan identitas berasal dari \texttt{getTxTimestamp()} dan
+\texttt{clientIdentity} tanpa \texttt{Date.now()}, \texttt{Math.random()}, atau
+I/O eksternal agar deterministik.
+
+Gambar~\ref{fig:fsm}(b) merangkum sekuens: \texttt{requestIssuance} mengunci
+\texttt{registryId} dan memancarkan \texttt{ValidationRequested}; Oracle
+memvalidasi ke Registry lalu memanggil \texttt{fulfillIssuance} atau
+\texttt{rejectIssuance}; kontrak memeriksa status, \textit{expiry}, dan
+kecocokan \textit{payload} sebelum mencetak token \texttt{ISSUED}. Dua
+permintaan paralel pada \texttt{registryId} yang sama hanya meloloskan satu
+\textit{commit}; yang lain gagal \texttt{MVCC\_READ\_CONFLICT}.
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=\textwidth]{figures/gambar2-fsm-sequence.pdf}
+  \caption{(a) FSM aset kredit dengan \texttt{RETIRED}/\texttt{REJECTED}
+  terminal. (b) Sekuens tokenisasi \textit{request--callback}: validasi Oracle,
+  \textit{retry/fail-closed}, anti-\textit{replay}, dan MVCC pada permintaan
+  konkuren.}
+  \label{fig:fsm}
+\end{figure*}
+
+\subsection{Desain Integrasi Oracle, Spesifikasi API, dan Mitigasi Replay}
+\label{subsec:oracle}
+
+\textit{Chaincode} tidak boleh memanggil HTTP karena hasilnya nondeterministik
+antar-\textit{peer}. CarbonLedger memakai pola \textit{asynchronous
+event-driven request--callback}: kontrak memancarkan \texttt{ValidationRequested},
+Oracle menangkapnya via \texttt{@hyperledger/fabric-gateway}, mengambil data
+Registry, dan mengirim \textit{callback} dengan identitas terotorisasi. Pola ini
+merespons \textit{oracle problem} [5]: kontrak hanya mempercayai atestasi dengan
+cakupan, pengikatan konteks, dan masa berlaku jelas, sekaligus memisahkan
+ketersediaan Registry dari konsensus.
+
+Endpoint \texttt{GET /api/v1/registry/certificates/}\allowbreak
+\texttt{:registryId} mengembalikan
+\texttt{200 OK} berisi \texttt{registryId}, \texttt{projectName},
+\texttt{instrumentType}, \texttt{quantity}, \texttt{vintageYear},
+\texttt{registryStatus}, \texttt{eligibleForTokenization}, dan
+\texttt{verifiedAt}. Respons \texttt{404} berarti tidak ditemukan; \texttt{503},
+\textit{timeout}, atau \textit{payload} yang melanggar skema dianggap gagal.
+Oracle memvalidasi skema, mencocokkan \texttt{registryId}, memastikan
+\texttt{VERIFIED\_ACTIVE} dan \texttt{eligibleForTokenization} = \texttt{true},
+serta jenis instrumen dan kuantitas; satu pemeriksaan gagal berarti tidak ada
+token dicetak.
+
+\textit{Retry} memakai \textit{timeout} $2{,}5$ detik dan maksimum tiga percobaan
+dengan \textit{exponential backoff} $250~\mathrm{ms} \times 2^{n-1}$ untuk
+kesalahan jaringan/5xx (4xx tidak diulang). Setelah habis, Oracle memanggil
+\texttt{rejectIssuance}, menandai permintaan \texttt{REJECTED}, dan menghapus
+\textit{lock} agar permintaan baru dapat diajukan---\textit{fail-closed} tanpa
+token tak terverifikasi.
+
+Anti-\textit{replay} berlapis: himpunan \texttt{requestId} di Oracle adalah
+penyaring pertama, tetapi pengikatnya adalah \textit{state} on-chain---status
+\texttt{PENDING} $\rightarrow$ \texttt{CONSUMED} dalam transaksi yang sama
+dengan pencetakan token, \texttt{expiresAt}, \texttt{attestationExpiryIso},
+serta pemeriksaan kecocokan \texttt{registryId}, \texttt{instrumentType}, dan
+\texttt{quantity}. Atestasi lama ditolak dengan \texttt{ORACLE\_REPLAY\_DETECTED}
+atau \texttt{ORACLE\_RESPONSE\_EXPIRED}.
+
+\subsection{Analisis Keamanan dan Pemetaan OWASP Smart Contract Top 10}
+\label{subsec:owasp}
+
+Tabel~\ref{tab:owasp} memetakan risiko yang relevan terhadap OWASP Smart
+Contract Top 10 [7]. Kontrol berlapis: UI hanya menampilkan status,
+\textit{gateway} memetakan identitas, dan keputusan akhir di \textit{chaincode}.
+SC04 (\textit{flash loan}), SC08 (\textit{reentrancy}), dan SC10
+(\textit{proxy/upgradeability}) tidak relevan karena \textit{chaincode} Fabric
+statis tanpa pemanggilan kontrak eksternal; SC09 (\textit{integer
+overflow/underflow}) berisiko rendah pada rentang kuantitas prototipe, tetapi
+batas \texttt{Number.MAX\_SAFE\_INTEGER} belum ditegakkan eksplisit. Risiko
+konkurensi MVCC dimasukkan sebagai baris tambahan. Kontrol tidak bergantung
+pada UI maupun \textit{gateway}; sisa risiko utama adalah kompromi OracleMSP
+dan Registry.
+
+\begin{table*}[t]
+  \caption{Pemetaan risiko CarbonLedger HLF terhadap OWASP Smart Contract Top
+  10 dan mitigasinya.}
+  \label{tab:owasp}
+  \centering
+  \footnotesize
+  \renewcommand{\arraystretch}{1.15}
+  \begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{3.05cm} >{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}X@{}}
+    \toprule
+    \textbf{Kategori OWASP} & \textbf{Risiko pada CarbonLedger} & \textbf{Mitigasi} \\
+    \midrule
+    SC01 \textit{Access Control} &
+    Pemanggilan \texttt{fulfillIssuance}/\texttt{rejectIssuance} oleh non-Oracle; transfer atau \textit{retire} token milik pihak lain &
+    \texttt{assertAuthorizedOracle} (Org1/OracleMSP + atribut \texttt{role}); cek \texttt{ownerId} = pemanggil; ETS hanya Org1MSP \\
+    SC02 \textit{Business Logic} &
+    \textit{Double minting}, \textit{double retirement}, transfer pasca-\textit{retire}, pencampuran ETS/Offset &
+    FSM satu arah, \texttt{RETIRED} \textit{absorbing}; \texttt{REGISTRY\_LOCK} unik; \texttt{instrumentType} wajib dan ringkasan terpisah \\
+    SC03 \textit{Price Oracle Manipulation} &
+    \textit{Replay} atestasi lama; \textit{payload} Registry dimanipulasi untuk mencetak kredit palsu &
+    Nonce \texttt{requestId} sekali pakai; \texttt{expiresAt} + TTL atestasi; pengikatan \textit{payload}; \textit{fail-closed} \\
+    SC05 \textit{Lack of Input Validation} &
+    \texttt{quantity} $\leq 0$, \texttt{registryId} kosong, tipe instrumen atau \textit{timestamp} tidak valid &
+    Validasi tipe, rentang, dan format di awal setiap transaksi; validasi skema di Oracle \\
+    SC06 \textit{Unchecked External Calls} &
+    Registry \textit{timeout}/5xx dianggap sukses; \textit{payload} korup diterima &
+    \textit{Timeout} $2{,}5$~s; \textit{retry} 3$\times$ + \textit{backoff}; validasi skema; \texttt{rejectIssuance} saat gagal \\
+    SC07 \textit{Arithmetic Errors} &
+    Pembulatan atau nilai non-integer pada kuantitas kredit &
+    \texttt{parsePositiveInt} menolak non-integer dan nilai $\leq 0$; kuantitas bilangan bulat tCO$_2$e \\
+    Fabric MVCC &
+    Dua permintaan \textit{mint}/\textit{retire} identik pada blok yang sama &
+    \textit{Read-write set} \texttt{REGISTRY\_LOCK}/\texttt{CREDIT}; satu transaksi \textit{commit}, sisanya \texttt{MVCC\_READ\_CONFLICT} \\
+    \bottomrule
+  \end{tabularx}
+\end{table*}

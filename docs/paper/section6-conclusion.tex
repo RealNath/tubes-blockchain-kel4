@@ -1,0 +1,49 @@
+% ============================================================================
+%  BAGIAN VI — KESIMPULAN DAN PEKERJAAN MASA DEPAN  (Orang 2)
+%  Porsi target: ~0,3 halaman. Tidak memuat float.
+%  Angka evaluasi mengacu pada docs/evaluation-summary.md (25 Nov 2026):
+%    100 sertifikat (70 Offset + 30 ETS); 8 skenario x 10 pengulangan;
+%    S1 10/10, latensi rata-rata 3,329 ms; neraca usulan 100 token
+%    (60 Offset aktif, 10 Offset retired, 30 ETS aktif); baseline 120 token
+%    + 10 klaim retirement ganda; S6 10/10 hanya satu commit (lain MVCC);
+%    S8 retry 3x lalu reject (fail-closed).
+%  Bila Orang 3 menjalankan ulang evaluasi dan angkanya berubah, perbarui
+%  paragraf pertama sebelum submission.
+% ============================================================================
+
+\section{Kesimpulan dan Pekerjaan Masa Depan}
+\label{sec:kesimpulan}
+
+Makalah ini merancang CarbonLedger HLF, sistem perdagangan kredit karbon
+berbasis Hyperledger Fabric yang mengendalikan siklus hidup aset secara ketat
+dan memisahkan instrumen Offset dari ETS. Kontribusi perancangan meliputi
+arsitektur lima lapisan dengan batas kepercayaan eksplisit, \textit{chaincode}
+dengan FSM satu arah dan kunci keunikan \texttt{registryId}, integrasi Oracle
+\textit{event-driven} dengan \textit{retry}, \textit{fail-closed}, dan
+anti-\textit{replay}, serta pemetaan kontrol keamanan terhadap OWASP Smart
+Contract Top 10. Evaluasi pada 100 sertifikat sintetis (70 Offset, 30 ETS)
+mencakup enam skenario fungsional (S1--S6) dan dua skenario keamanan/Oracle
+(S7--S8), masing-masing sepuluh pengulangan. Sistem menolak 10/10 percobaan
+\textit{double minting}, \textit{double retirement}, transfer
+pasca-\textit{retirement}, transfer tidak sah, dan \textit{replay} Oracle; pada
+10/10 pengulangan permintaan konkuren hanya satu transaksi \textit{commit} dan
+yang lain gagal \texttt{MVCC\_READ\_CONFLICT}; serta tetap menerbitkan 10/10
+token pada penerbitan sah dengan latensi rata-rata $3{,}33$~ms. Neraca suplai
+terjaga pada 100 token, sedangkan kontrak \textit{baseline} menghasilkan 120
+token dan 10 klaim \textit{retirement} ganda. Saat Registry terganggu, sistem
+melakukan \textit{retry} tiga kali lalu menolak penerbitan sehingga tidak ada
+token palsu tercetak. RQ1 terjawab melalui kunci keunikan, FSM, dan atestasi
+Oracle; RQ2 melalui deteksi MVCC dan \textit{fail-closed} yang menjaga
+konsistensi \textit{state} di bawah konkurensi dan gangguan layanan.
+
+Pekerjaan masa depan diarahkan pada pengurangan asumsi kepercayaan dan
+perluasan validitas eksternal. Integrasi dengan Registry nasional nyata (mis.
+SRN PPI atau IDXCarbon) memerlukan skema identitas global agar keunikan
+\texttt{registryId} terjaga lintas ekosistem. Ketergantungan pada satu Oracle
+dapat dikurangi via kuorum \textit{multi-oracle} atau atestasi bertanda tangan
+Registry, sedangkan \textit{Private Data Collection} dapat melindungi harga
+komersial tanpa menyembunyikan status \textit{retirement} publik. Pemisahan
+kustodi kunci dari \textit{gateway}, rotasi kunci, dan HSM diperlukan sebelum
+penggunaan pada data nyata; verifikasi formal invarian FSM serta uji beban pada
+Fabric multi-\textit{node} dengan \textit{orderer} BFT menjadi langkah
+berikutnya.
