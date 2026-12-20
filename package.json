@@ -1,0 +1,15 @@
+{
+  "name": "carbonledger-hlf",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Root orchestration scripts for the CarbonLedger HLF repository",
+  "scripts": {
+    "test": "npm --prefix smart-contract test && npm --prefix oracle test && npm --prefix backend test && npm --prefix frontend run test:unit",
+    "typecheck": "npm --prefix smart-contract run typecheck && npm --prefix oracle run typecheck && npm --prefix backend run typecheck && npm --prefix frontend run type-check",
+    "build": "npm --prefix smart-contract run build && npm --prefix oracle run build && npm --prefix backend run build && npm --prefix frontend run build",
+    "lint": "npm --prefix frontend run lint",
+    "evaluate": "npm --prefix backend run evaluate",
+    "check": "npm run test && npm run typecheck && npm run lint && npm run build"
+  },
+  "license": "MIT"
+}
