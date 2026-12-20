@@ -12,6 +12,28 @@ const BUYER_B_ID: MockIdentitySpec = { mspId: 'Org2MSP', commonName: 'buyerB@org
 const ATTACKER_C_ID: MockIdentitySpec = { mspId: 'Org2MSP', commonName: 'attackerC@org2.example.com', role: 'buyer' };
 
 describe('CarbonCreditContract & BaselineCarbonContract Comprehensive Suite', () => {
+    it('Rejects quantities outside the JavaScript safe integer range', async () => {
+        const ledger = new FabricMvccLedgerSimulator();
+        const contract = new CarbonCreditContract();
+        const unsafeQuantity = Number.MAX_SAFE_INTEGER + 1;
+
+        const tx = await ledger.submitTransaction(
+            DEV_A_ID,
+            (ctx) =>
+                contract.requestIssuance(
+                    ctx,
+                    'req-unsafe-quantity',
+                    'SRN-VCM-2026-UNSAFE',
+                    'OFFSET_CREDIT',
+                    unsafeQuantity,
+                    300
+                )
+        );
+
+        assert.equal(tx.status, 'ENDORSEMENT_FAILED');
+        assert.match(tx.error ?? '', /INVALID_QUANTITY/);
+    });
+
     it('S1: Valid issuance, ownership transfer, retirement, and immutable history audit', async () => {
         const ledger = new FabricMvccLedgerSimulator();
         const contract = new CarbonCreditContract();
@@ -236,6 +258,69 @@ describe('CarbonCreditContract & BaselineCarbonContract Comprehensive Suite', ()
 
         assert.equal(receipts[0]?.status, 'VALID');
         assert.equal(receipts[1]?.status, 'MVCC_READ_CONFLICT');
+    });
+
+    it('Prevents concurrent transfer and retirement from both committing', async () => {
+        const ledger = new FabricMvccLedgerSimulator();
+        const contract = new CarbonCreditContract();
+        const now = Date.parse('2026-11-25T13:30:00Z');
+
+        await ledger.submitTransaction(
+            DEV_A_ID,
+            (ctx) =>
+                contract.requestIssuance(
+                    ctx,
+                    'req-concurrent-lifecycle',
+                    'SRN-VCM-2026-CONCURRENT',
+                    'OFFSET_CREDIT',
+                    100,
+                    300
+                ),
+            now
+        );
+        await ledger.submitTransaction(
+            ORACLE_ID,
+            (ctx) =>
+                contract.fulfillIssuance(
+                    ctx,
+                    'req-concurrent-lifecycle',
+                    'SRN-VCM-2026-CONCURRENT',
+                    'Konservasi Mangrove Concurrent',
+                    'OFFSET_CREDIT',
+                    100,
+                    2026,
+                    new Date(now + 120_000).toISOString()
+                ),
+            now + 1_000
+        );
+
+        const receipts = await ledger.submitConcurrentBlock([
+            {
+                identity: DEV_A_ID,
+                timestampEpochMs: now + 2_000,
+                fn: (ctx) =>
+                    contract.transferCredit(
+                        ctx,
+                        'TOKEN-SRN-VCM-2026-CONCURRENT',
+                        'Org2MSP:buyerB@org2.example.com'
+                    ),
+            },
+            {
+                identity: DEV_A_ID,
+                timestampEpochMs: now + 2_000,
+                fn: (ctx) =>
+                    contract.retireCredit(
+                        ctx,
+                        'TOKEN-SRN-VCM-2026-CONCURRENT',
+                        'Concurrent retirement request'
+                    ),
+            },
+        ]);
+
+        assert.deepEqual(
+            receipts.map((receipt) => receipt.status).sort(),
+            ['MVCC_READ_CONFLICT', 'VALID']
+        );
     });
 
     it('F-03, F-08 & NF-04: Rejects Oracle replay, expired attestation, unauthorized Oracle, and separates ETS vs Offset', async () => {

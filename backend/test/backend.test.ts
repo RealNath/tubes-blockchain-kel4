@@ -58,6 +58,27 @@ describe('Backend Gateway End-to-End Integration with Oracle & Simulated Registr
     });
 
     it('Runs full lifecycle (Issue -> Transfer -> Retire), blocks Replay & Race Condition via REST API', async () => {
+        await assert.rejects(
+            () =>
+                axios.post(
+                    `${backendBase}/api/credits/request-issuance`,
+                    {
+                        registryId: 'SRN-VCM-2026-0001',
+                        instrumentType: 'OFFSET_CREDIT',
+                        quantity: 75,
+                    },
+                    { headers: { 'x-wallet-id': 'unknown-wallet' } }
+                ),
+            (err: unknown) => {
+                assert.equal(axios.isAxiosError(err) && err.response?.status, 400);
+                assert.match(
+                    axios.isAxiosError(err) ? String(err.response?.data?.errorCode) : '',
+                    /UNKNOWN_WALLET/
+                );
+                return true;
+            }
+        );
+
         // 1. Valid issuance by developer-org2
         const mintRes = await axios.post(
             `${backendBase}/api/credits/request-issuance`,

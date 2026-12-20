@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import http from 'node:http';
 import { after, before, describe, it } from 'node:test';
+import axios from 'axios';
 import { OracleEngine } from '../src/oracleEngine';
 import { buildRegistryApp, createRegistryStore, RegistryStore } from '../src/registryApp';
 
@@ -101,5 +102,15 @@ describe('Oracle Service & Simulated Registry Integration Tests', () => {
         assert.equal(outage.decision, 'REJECT_FAIL_CLOSED');
         assert.equal(outage.attempts, 3);
         assert.match(outage.reason, /FAIL_CLOSED_REGISTRY_UNREACHABLE/);
+    });
+
+    it('Rejects an invalid registry fault mode', async () => {
+        await assert.rejects(
+            () => axios.post(`${baseUrl}/api/v1/registry/fault-mode`, { mode: 'INVALID_MODE' }),
+            (err: unknown) => {
+                assert.equal(axios.isAxiosError(err) && err.response?.status, 400);
+                return true;
+            }
+        );
     });
 });

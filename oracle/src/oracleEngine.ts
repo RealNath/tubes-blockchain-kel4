@@ -64,7 +64,7 @@ function isValidCertificatePayload(data: unknown): data is RegistryCertificate {
         obj.projectName.length > 0 &&
         (obj.instrumentType === 'OFFSET_CREDIT' || obj.instrumentType === 'ETS_ALLOWANCE') &&
         typeof obj.quantity === 'number' &&
-        Number.isInteger(obj.quantity) &&
+        Number.isSafeInteger(obj.quantity) &&
         obj.quantity > 0 &&
         typeof obj.vintageYear === 'number' &&
         typeof obj.registryStatus === 'string' &&

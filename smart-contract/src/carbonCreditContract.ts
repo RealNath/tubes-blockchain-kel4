@@ -32,8 +32,10 @@ function validateInstrumentType(value: string): InstrumentType {
 
 function parsePositiveInt(value: number | string, fieldName: string): number {
     const parsed = typeof value === 'number' ? value : Number(value);
-    if (!Number.isInteger(parsed) || parsed <= 0) {
-        throw new Error(`INVALID_QUANTITY: '${fieldName}' must be a positive integer, received '${value}'`);
+    if (!Number.isSafeInteger(parsed) || parsed <= 0) {
+        throw new Error(
+            `INVALID_QUANTITY: '${fieldName}' must be a positive safe integer, received '${value}'`
+        );
     }
     return parsed;
 }
