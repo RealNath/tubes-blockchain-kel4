@@ -1,17 +1,17 @@
 # CarbonLedger HLF — Sistem Perdagangan Kredit Karbon Berbasis Private Blockchain & Validasi Oracle
 
-Tugas Besar **IF4035 Blockchain — Kelompok 4**  
-Program Studi Teknik Informatika, STEI ITB
+Tugas Besar IF4035 Blockchain  
+Kelompok 4:
 
-* **13523127** — Boye Mangaratua Ginting
-* **13523132** — Jonathan Levi
-* **13523159** — Anas Ghazi Al Gifari
+- Boye Mangaratua Ginting (13523127)
+- Jonathan Levi (13523132)
+- Anas Ghazi Al Gifari (13523159)
 
 ---
 
 ## 1. Deskripsi Aplikasi
 
-**CarbonLedger HLF** adalah *Decentralized Application (dApp)* berbasis *permissioned blockchain* **Hyperledger Fabric** yang mengubah sertifikat kredit karbon menjadi aset digital (*token*) dengan pengendalian siklus hidup ketat guna mencegah praktik *double-counting* (*double minting*, *double retirement*, dan *post-retirement transfer*). Sistem mengintegrasikan layanan **Authorized Oracle** untuk memvalidasi keabsahan sertifikat pada *Carbon Registry* eksternal secara *fail-closed* sebelum penerbitan token, melindungi kontrak dari *Oracle replay attack*, serta memisahkan secara tegas akuntansi instrumen **Carbon Offset Credit** (pasar sukarela/VCM) dari **ETS Allowance** (kuota izin emisi pemerintah).
+**CarbonLedger HLF** adalah _Decentralized Application (dApp)_ berbasis _permissioned blockchain_ **Hyperledger Fabric** yang mengubah sertifikat kredit karbon menjadi aset digital (_token_) dengan pengendalian siklus hidup ketat guna mencegah praktik _double-counting_ (_double minting_, _double retirement_, dan _post-retirement transfer_). Sistem mengintegrasikan layanan **Authorized Oracle** untuk memvalidasi keabsahan sertifikat pada _Carbon Registry_ eksternal secara _fail-closed_ sebelum penerbitan token, melindungi kontrak dari _Oracle replay attack_, serta memisahkan secara tegas akuntansi instrumen **Carbon Offset Credit** (pasar sukarela/VCM) dari **ETS Allowance** (kuota izin emisi pemerintah).
 
 ### Struktur Repository
 
@@ -28,10 +28,10 @@ docs/             User Guide, artefak evaluasi (JSON & Markdown), dan draf paper
 
 ## 2. System Requirements
 
-* **OS:** Linux / macOS, atau **Windows 10/11 dengan WSL2 (Ubuntu)** untuk menjalankan jaringan Hyperledger Fabric.
-* **Node.js:** v22.12+ (disarankan LTS terbaru) dan `npm` v10+.
-* **Docker:** Docker Engine & Docker Compose v2 (minimum RAM 6 GB untuk kontainer Peer, Orderer Raft, Fabric CA, CouchDB, dan PostgreSQL).
-* **Tools Pendukung:** `git`, `curl`, `jq`, serta repositori `hyperledger/fabric-samples` (Fabric v2.5 LTS / v3.x).
+- **OS:** Linux / macOS, atau **Windows 10/11 dengan WSL2 (Ubuntu)** untuk menjalankan jaringan Hyperledger Fabric.
+- **Node.js:** v22.12+ (disarankan LTS terbaru) dan `npm` v10+.
+- **Docker:** Docker Engine & Docker Compose v2 (minimum RAM 6 GB untuk kontainer Peer, Orderer Raft, Fabric CA, CouchDB, dan PostgreSQL).
+- **Tools Pendukung:** `git`, `curl`, `jq`, serta repositori `hyperledger/fabric-samples` (Fabric v2.5 LTS / v3.x).
 
 ---
 
@@ -64,7 +64,8 @@ docker compose up -d db
 ## 4. Cara Melakukan Deployment Smart Contract (Chaincode) pada Private Chain
 
 ### Cara Otomatis (Direkomendasikan)
-Jalankan satu perintah skrip otomatis yang memaketkan *Chaincode*, menyalakan jaringan + CouchDB, men-*deploy* kontrak, serta menuliskan konfigurasi sertifikat X.509 ke `.env`:
+
+Jalankan satu perintah skrip otomatis yang memaketkan _Chaincode_, menyalakan jaringan + CouchDB, men-_deploy_ kontrak, serta menuliskan konfigurasi sertifikat X.509 ke `.env`:
 
 ```bash
 chmod +x scripts/deploy-fabric-wsl.sh
@@ -72,6 +73,7 @@ chmod +x scripts/deploy-fabric-wsl.sh
 ```
 
 ### Cara Manual Langkah demi Langkah
+
 ```bash
 # 1. Build dan package TypeScript Chaincode
 cd /path/to/tubes-blockchain-kel4/smart-contract
@@ -92,14 +94,17 @@ cd ~/fabric-samples/test-network
 ## 5. Cara Melakukan Deployment dan Integrasi Oracle, Backend, & Frontend
 
 1. Salin berkas `.env` (jika belum dibuat oleh `scripts/deploy-fabric-wsl.sh`):
+
    ```bash
    cp .env.example .env
    cp oracle/.env.example oracle/.env
    cp backend/.env.example backend/.env
    ```
-   *(Set `FABRIC_ENABLED=true` pada `oracle/.env` dan `backend/.env` untuk terhubung ke jaringan Fabric aktif, atau `FABRIC_ENABLED=false` untuk menjalankan simulator deterministik MVCC lokal).*
+
+   _(Set `FABRIC_ENABLED=true` pada `oracle/.env` dan `backend/.env` untuk terhubung ke jaringan Fabric aktif, atau `FABRIC_ENABLED=false` untuk menjalankan simulator deterministik MVCC lokal)._
 
 2. Jalankan layanan **Oracle & Simulated External Registry** (Port `4000` & `4001`):
+
    ```bash
    cd oracle
    npm install
@@ -107,6 +112,7 @@ cd ~/fabric-samples/test-network
    ```
 
 3. Jalankan layanan **Backend API & X.509 Wallet Gateway** (Port `3030`):
+
    ```bash
    cd backend
    npm install
@@ -119,7 +125,7 @@ cd ~/fabric-samples/test-network
    npm install
    npm run dev
    ```
-   Akses aplikasi melalui peramban di **<http://localhost:5173>**. Panduan lengkap skenario tiap *role* tersedia pada [docs/USER_GUIDE.md](docs/USER_GUIDE.md).
+   Akses aplikasi melalui peramban di **<http://localhost:5173>**. Panduan lengkap skenario tiap _role_ tersedia pada [docs/USER_GUIDE.md](docs/USER_GUIDE.md).
 
 ---
 
@@ -142,10 +148,11 @@ npm --prefix frontend run build
 # Benchmark eksperimen 100 kredit sintetis (S1-S8 x 10 pengulangan vs Baseline)
 npm --prefix backend run evaluate
 ```
+
 Laporan hasil evaluasi otomatis tersimpan di [docs/evaluation-summary.md](docs/evaluation-summary.md) dan [docs/evaluation-results.json](docs/evaluation-results.json). Draf paper IEEE, gambar, dan catatan integrasi tersedia di [docs/paper/](docs/paper/).
 
 ---
 
 ## 7. Link Video Demonstrasi
 
-* **Video Presentasi & Demo Aplikasi:** `[Link Video Demo Kelompok 4 — Akan ditambahkan sebelum pengumpulan akhir]`
+- **Video Presentasi & Demo Aplikasi:** `[Link Video Demo Kelompok 4 — Akan ditambahkan sebelum pengumpulan akhir]`
