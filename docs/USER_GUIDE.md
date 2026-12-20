@@ -1,10 +1,10 @@
-# User Guide — CarbonLedger HLF (Kelompok 4 IF4035)
+# User Guide - CarbonLedger HLF (Kelompok 4 IF4035)
 
 Panduan pengguna ini menjelaskan langkah instalasi, cara men-*deploy* jaringan *private blockchain* Hyperledger Fabric, *Chaincode*, layanan *Oracle*, *Backend*, dan *Frontend*, serta alur penggunaan untuk setiap peran pengguna (*Role*).
 
 ---
 
-## 1. Prasyarat Sistem (*System Requirements*)
+## 1. Requirements
 
 * **Sistem Operasi:** Linux / macOS, atau **Windows 10/11 dengan WSL2 (Ubuntu 22.04/24.04)** untuk menjalankan jaringan Hyperledger Fabric.
 * **Runtime:** Node.js $\ge 22.0$ LTS dan `npm` $\ge 10$.
@@ -42,7 +42,7 @@ docker compose up -d db
 
 ## 3. Cara Menjalankan Sistem (Dua Mode Deployment)
 
-### Mode A — Deployment Penuh di Atas Jaringan Hyperledger Fabric + CouchDB (WSL2 / Linux)
+### Mode A: Deployment Penuh di Atas Jaringan Hyperledger Fabric + CouchDB (WSL2 / Linux)
 
 1. Pastikan `hyperledger/fabric-samples` sudah terpasang di `$HOME/fabric-samples`:
    ```bash
@@ -74,7 +74,7 @@ docker compose up -d db
    cd frontend && npm run dev
    ```
 
-### Mode B — Mode Evaluasi & Pengembangan Cepat Lokal (`FABRIC_ENABLED=false`)
+### Mode B: Mode Evaluasi & Pengembangan Cepat Lokal (`FABRIC_ENABLED=false`)
 
 Untuk mencoba antarmuka pengguna, alur *Oracle*, dan skenario pengujian tanpa harus menyalakan kontainer peer Fabric di WSL2 terlebih dahulu, biarkan `FABRIC_ENABLED=false` pada `backend/.env` dan `oracle/.env`, lalu jalankan ketiga terminal (`oracle`, `backend`, `frontend`) seperti langkah 3 di atas, lalu buka **`http://localhost:5173`**.
 
@@ -84,25 +84,25 @@ Untuk mencoba antarmuka pengguna, alur *Oracle*, dan skenario pengujian tanpa ha
 
 Pemilihan identitas pengguna dilakukan melalui *dropdown* **Identitas X.509 Wallet Aktif (MSP)** di pojok kanan atas *dashboard*:
 
-### A. Peran 1: Pengembang Proyek (`PT Hijau Nusantara — Org2MSP:User1@org2.example.com`)
+### A. Peran 1: Pengembang Proyek (`PT Hijau Nusantara - Org2MSP:User1@org2.example.com`)
 1. Pilih wallet **PT Hijau Nusantara (Project Developer) [Org2MSP]**.
 2. Buka tab **2. Katalog Carbon Registry & Tokenisasi**.
 3. Pilih salah satu sertifikat bertipe `OFFSET_CREDIT` (mis. `SRN-VCM-2026-0001`) lalu klik **Tokenize**.
 4. Sistem memancarkan event `ValidationRequested`, layanan *Oracle* memverifikasi status aktif sertifikat ke *Registry API*, dan token diterbitkan pada status **`ISSUED`**.
-5. *(Uji Negatif)* Klik kembali tombol **Uji Mint Ulang (Duplikat)** pada sertifikat yang sama — *Chaincode* akan menolak transaksi dengan kode `DUPLICATE_REGISTRY_ID`.
-6. Buka tab **1. On-Chain Carbon Ledger**, klik **Transfer** pada token milik Anda, pilih penerima **PT Energi Industri Jaya (Buyer / Emitter A)**, lalu kirim transaksi — status token berubah menjadi **`OWNED`**.
+5. *(Uji Negatif)* Klik kembali tombol **Uji Mint Ulang (Duplikat)** pada sertifikat yang sama. *Chaincode* akan menolak transaksi dengan kode `DUPLICATE_REGISTRY_ID`.
+6. Buka tab **1. On-Chain Carbon Ledger**, klik **Transfer** pada token milik Anda, pilih penerima **PT Energi Industri Jaya (Buyer / Emitter A)**, lalu kirim transaksi. Status token berubah menjadi **`OWNED`**.
 
-### B. Peran 2: Perusahaan Pembeli / Emiter (`PT Energi Industri Jaya — Org2MSP:Admin@org2.example.com`)
+### B. Peran 2: Perusahaan Pembeli / Emiter (`PT Energi Industri Jaya - Org2MSP:Admin@org2.example.com`)
 1. Ganti wallet aktif ke **PT Energi Industri Jaya (Buyer / Emitter A) [Org2MSP]**.
 2. Pada tab **1. On-Chain Carbon Ledger**, temukan token yang kini bertuliskan `(Anda)` pada kolom pemilik.
-3. Klik **Retire**, isi alasan klaim laporan keberlanjutan ESG, lalu konfirmasi — status token terkunci permanen menjadi **`RETIRED`**.
-4. *(Uji Negatif)* Coba klik **Retire** sekali lagi atau klik **Transfer** pada token `RETIRED` tersebut — *Chaincode* akan menolak dengan kode `CREDIT_ALREADY_RETIRED` dan `INVALID_LIFECYCLE_STATE`.
+3. Klik **Retire**, isi alasan klaim laporan keberlanjutan ESG, lalu konfirmasi. Status token terkunci permanen menjadi **`RETIRED`**.
+4. *(Uji Negatif)* Coba klik **Retire** sekali lagi atau klik **Transfer** pada token `RETIRED` tersebut. *Chaincode* akan menolak dengan kode `CREDIT_ALREADY_RETIRED` dan `INVALID_LIFECYCLE_STATE`.
 
-### C. Peran 3: Perusahaan Lain / Penguji Akses (`PT Logistik Maritim Pasifik — Org2MSP:BuyerB@org2.example.com`)
+### C. Peran 3: Perusahaan Lain / Penguji Akses (`PT Logistik Maritim Pasifik - Org2MSP:BuyerB@org2.example.com`)
 1. Ganti wallet ke **PT Logistik Maritim Pasifik (Buyer B)**.
-2. Coba klik **Transfer** atau **Retire** pada token aktif milik organisasi lain — *Chaincode* menolak mutlak dengan kode `UNAUTHORIZED_OWNER`.
+2. Coba klik **Transfer** atau **Retire** pada token aktif milik organisasi lain. *Chaincode* menolak mutlak dengan kode `UNAUTHORIZED_OWNER`.
 
-### D. Peran 4: Regulator Pemerintah & Auditor (`Regulator Pengawas ETS — Org1MSP:User1@org1.example.com`)
+### D. Peran 4: Regulator Pemerintah & Auditor (`Regulator Pengawas ETS - Org1MSP:User1@org1.example.com`)
 1. Ganti wallet ke **Kementerian / Regulator Pengawas ETS & Auditor [Org1MSP]**.
 2. Buka tab **2. Katalog Carbon Registry & Tokenisasi**, filter tipe **ETS**, lalu klik **Tokenize** pada kuota `SRN-ETS-2026-0071`. *(Hanya identitas `Org1MSP` yang diizinkan menerbitkan `ETS_ALLOWANCE`; jika dicoba menggunakan wallet `Org2MSP`, kontrak menolak dengan `UNAUTHORIZED_ETS_ISSUER`).*
 3. Kembali ke tab **1. On-Chain Carbon Ledger** dan klik **Riwayat** pada token mana pun untuk memeriksa jejak audit *immutable* (`ISSUED` $\rightarrow$ `OWNED` $\rightarrow$ `RETIRED`) beserta `txId` setiap blok.
