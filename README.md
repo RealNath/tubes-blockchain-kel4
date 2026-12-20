@@ -21,7 +21,7 @@ smart-contract/   Hyperledger Fabric TypeScript Chaincode (CarbonCreditContract 
 oracle/           Layanan Authorized Oracle (Axios + Retry + Fail-Closed) & Simulated Carbon Registry API
 backend/          REST API Gateway, X.509 MSP Wallet Identity Manager, & Runner Evaluasi 100 Kredit
 scripts/          Skrip otomatisasi deployment jaringan Hyperledger Fabric + CouchDB di WSL2/Linux
-docs/             User Guide serta artefak hasil evaluasi eksperimen (JSON & Markdown)
+docs/             User Guide, artefak evaluasi (JSON & Markdown), dan draf paper IEEE (docs/paper/)
 ```
 
 ---
@@ -29,7 +29,7 @@ docs/             User Guide serta artefak hasil evaluasi eksperimen (JSON & Mar
 ## 2. System Requirements
 
 * **OS:** Linux / macOS, atau **Windows 10/11 dengan WSL2 (Ubuntu)** untuk menjalankan jaringan Hyperledger Fabric.
-* **Node.js:** v22.0+ LTS dan `npm` v10+.
+* **Node.js:** v22.12+ (disarankan LTS terbaru) dan `npm` v10+.
 * **Docker:** Docker Engine & Docker Compose v2 (minimum RAM 6 GB untuk kontainer Peer, Orderer Raft, Fabric CA, CouchDB, dan PostgreSQL).
 * **Tools Pendukung:** `git`, `curl`, `jq`, serta repositori `hyperledger/fabric-samples` (Fabric v2.5 LTS / v3.x).
 
@@ -127,18 +127,22 @@ cd ~/fabric-samples/test-network
 
 ```bash
 # Unit test Smart Contract & Baseline Contract
-cd smart-contract && npm test
+npm --prefix smart-contract test
 
 # Integration test Oracle & Fail-Closed Retry
-cd ../oracle && npm test
+npm --prefix oracle test
 
 # End-to-end API & Concurrency test Backend
-cd ../backend && npm test
+npm --prefix backend test
+
+# Unit test dan build Frontend
+npm --prefix frontend run test:unit
+npm --prefix frontend run build
 
 # Benchmark eksperimen 100 kredit sintetis (S1-S8 x 10 pengulangan vs Baseline)
-npm run evaluate
+npm --prefix backend run evaluate
 ```
-Laporan hasil evaluasi otomatis tersimpan di [docs/evaluation-summary.md](docs/evaluation-summary.md) dan [docs/evaluation-results.json](docs/evaluation-results.json).
+Laporan hasil evaluasi otomatis tersimpan di [docs/evaluation-summary.md](docs/evaluation-summary.md) dan [docs/evaluation-results.json](docs/evaluation-results.json). Draf paper IEEE, gambar, dan catatan integrasi tersedia di [docs/paper/](docs/paper/).
 
 ---
 
